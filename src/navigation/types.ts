@@ -16,6 +16,7 @@ export type RootStackParamList = {
 };
 
 export type MainTabParamList = {
+  Home: undefined; // ARK-006: panel principal
   Gallery: undefined;
   Search: undefined;
   Arena: undefined;

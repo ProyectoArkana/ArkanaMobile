@@ -8,6 +8,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { LoginScreen } from '../screens/LoginScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
 import { NfcScanScreen } from '../screens/NfcScanScreen';
+import { DashboardScreen } from '../screens/DashboardScreen';
 import { GalleryScreen } from '../screens/GalleryScreen';
 import { ArenaScreen } from '../screens/ArenaScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
@@ -32,11 +33,11 @@ const adminHeader = {
 
 const tabIcon = (emoji: string) => () => <Text style={styles.tabIcon}>{emoji}</Text>;
 
-// Pestañas inferiores: Galería | Buscar | Arena | Perfil
+// Pestañas inferiores: Inicio | Galería | Buscar | Arena | Perfil
 function MainTabNavigator() {
   return (
     <Tab.Navigator
-      initialRouteName="Arena"
+      initialRouteName="Home"
       screenOptions={{
         headerStyle: { backgroundColor: '#1a1a2e' },
         headerTintColor: '#fff',
@@ -45,6 +46,11 @@ function MainTabNavigator() {
         tabBarInactiveTintColor: '#8d99ae',
       }}
     >
+      <Tab.Screen
+        name="Home"
+        component={DashboardScreen}
+        options={{ title: 'Inicio', tabBarLabel: 'Inicio', tabBarIcon: tabIcon('🏠') }}
+      />
       <Tab.Screen
         name="Gallery"
         component={GalleryScreen}
