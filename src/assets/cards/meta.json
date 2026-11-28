@@ -1,0 +1,167 @@
+{
+"aguila_escarlata": {
+"name": "Águila Escarlata",
+"element": "AIRE",
+"rarity": 0
+},
+"buho_carmesi": {
+"name": "Búho Carmesí",
+"element": "AIRE",
+"rarity": 1
+},
+"buho_niveo": {
+"name": "Búho Níveo",
+"element": "AGUA",
+"rarity": 2
+},
+"cabra_rosada": {
+"name": "Cabra Rosada",
+"element": "PLANTA",
+"rarity": 0
+},
+"caiman_acido": {
+"name": "Caimán Ácido",
+"element": "PLANTA",
+"rarity": 0
+},
+"ciervo_del_alba": {
+"name": "Ciervo del Alba",
+"element": "PLANTA",
+"rarity": 3
+},
+"cobra_violeta": {
+"name": "Cobra Violeta",
+"element": "PLANTA",
+"rarity": 2
+},
+"colibri_jade": {
+"name": "Colibrí de Jade",
+"element": "AIRE",
+"rarity": 0
+},
+"conejo_lunar": {
+"name": "Conejo Lunar",
+"element": "TIERRA",
+"rarity": 0
+},
+"cuervo_granate": {
+"name": "Cuervo Granate",
+"element": "AIRE",
+"rarity": 0
+},
+"delfin_estelar": {
+"name": "Delfín Estelar",
+"element": "AGUA",
+"rarity": 1
+},
+"elefante_dorado": {
+"name": "Elefante Dorado",
+"element": "TIERRA",
+"rarity": 1
+},
+"fenix_igneo": {
+"name": "Fénix Ígneo",
+"element": "FUEGO",
+"rarity": 3
+},
+"foca_lunar": {
+"name": "Foca Lunar",
+"element": "AGUA",
+"rarity": 0
+},
+"jabali_jade": {
+"name": "Jabalí de Jade",
+"element": "PLANTA",
+"rarity": 1
+},
+"jaguar_supernova": {
+"name": "Jaguar Supernova",
+"element": "FUEGO",
+"rarity": 2
+},
+"kiwi_musgo": {
+"name": "Kiwi Musgo",
+"element": "PLANTA",
+"rarity": 0
+},
+"leon_corona": {
+"name": "León Corona Nova",
+"element": "FUEGO",
+"rarity": 3
+},
+"lince_rosa": {
+"name": "Lince Fantasma",
+"element": "PLANTA",
+"rarity": 0
+},
+"llama_nimbus": {
+"name": "Llama Nimbus",
+"element": "AIRE",
+"rarity": 0
+},
+"lobo_magma": {
+"name": "Lobo Magma",
+"element": "FUEGO",
+"rarity": 1
+},
+"medusa_nebulosa": {
+"name": "Medusa Nebulosa",
+"element": "AGUA",
+"rarity": 1
+},
+"murcielago_aurora": {
+"name": "Murciélago Aurora",
+"element": "AIRE",
+"rarity": 0
+},
+"oso_polar_boreal": {
+"name": "Oso Polar Boreal",
+"element": "AGUA",
+"rarity": 2
+},
+"pavo_real_arcano": {
+"name": "Pavo Real Arcano",
+"element": "TIERRA",
+"rarity": 2
+},
+"pinguino_austral": {
+"name": "Pingüino Austral",
+"element": "AGUA",
+"rarity": 0
+},
+"quetzal_esmeralda": {
+"name": "Quetzal Esmeralda",
+"element": "AIRE",
+"rarity": 1
+},
+"rinoceronte_marfil": {
+"name": "Rinoceronte Marfil",
+"element": "TIERRA",
+"rarity": 2
+},
+"salamandra_rubi": {
+"name": "Salamandra Rubí",
+"element": "FUEGO",
+"rarity": 0
+},
+"toro_cobrizo": {
+"name": "Toro Cobrizo",
+"element": "TIERRA",
+"rarity": 1
+},
+"tortuga_cosmica": {
+"name": "Tortuga Cósmica",
+"element": "TIERRA",
+"rarity": 2
+},
+"ursa_ambar": {
+"name": "Ursa Ámbar",
+"element": "TIERRA",
+"rarity": 1
+},
+"zorro_carmesi": {
+"name": "Zorro Carmesí",
+"element": "FUEGO",
+"rarity": 2
+}
+}
