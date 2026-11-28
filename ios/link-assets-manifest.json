@@ -1,0 +1,17 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "src/assets/fonts/DejaVuSans-Bold.ttf",
+      "sha1": "0298a9683ea927e703857d9f0359763ba84db137"
+    },
+    {
+      "path": "src/assets/fonts/DejaVuSerif-Bold.ttf",
+      "sha1": "9b33b79ae60b923d80241ce80165f9a59613e88f"
+    },
+    {
+      "path": "src/assets/fonts/DejaVuSerif.ttf",
+      "sha1": "8565e353606fb91ab1cff0d20e69151410111aaf"
+    }
+  ]
+}
