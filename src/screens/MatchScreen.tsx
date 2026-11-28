@@ -1,33 +1,35 @@
 import React, { useCallback, useEffect } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  BackHandler,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/types';
 import { useMatchSocket } from '../hooks/useMatchSocket';
 import { PicksPhase } from './match/PickPhase';
 import { BattlePhase } from './match/BattlePhase';
+import { ArkButton, ArkText } from '../components/ui/Ark';
+import { PulseRings, SpinRing } from '../components/ui/Decor';
+import { useScreenBackground } from '../components/ui/CosmicBackground';
+import { colors } from '../theme';
 
 export const MatchScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'MatchScreen'>>();
   const { matchId, opponent } = route.params;
+  useScreenBackground('battle');
 
-  const { view, connected, fatalError, error, clearError, submitPicks, sendAction, forfeit } =
-    useMatchSocket(matchId);
+  const { view, connected, fatalError, error, clearError, submitPicks, sendAction, forfeit } = useMatchSocket(matchId);
 
   const opponentName = view?.opponent?.username ?? opponent.username;
 
   // Vuelve al menú y limpia el historial para no poder regresar a la partida
   const exitToMenu = useCallback(() => {
     navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+  }, [navigation]);
+
+  // Revancha: menú de fondo y directo a buscar otra partida
+  const rematch = useCallback(() => {
+    navigation.reset({ index: 1, routes: [{ name: 'Main' }, { name: 'Matchmaking' }] });
   }, [navigation]);
 
   // El botón "atrás" de Android no saca al jugador de la partida
@@ -43,43 +45,29 @@ export const MatchScreen = () => {
     return () => clearTimeout(timer);
   }, [error, clearError]);
 
-  const confirmForfeit = () => {
-    Alert.alert('Abandonar partida', 'Si abandonas, tu rival ganará. ¿Seguro?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Abandonar', style: 'destructive', onPress: forfeit },
-    ]);
-  };
-
   let content: React.ReactNode;
   if (!view) {
     content = (
-      <View style={styles.center}>
-        {!fatalError && <ActivityIndicator size="large" color="#e94560" />}
-        <Text style={styles.centerText}>{fatalError ?? 'Conectando con la partida...'}</Text>
-        <TouchableOpacity style={styles.menuBtn} onPress={exitToMenu}>
-          <Text style={styles.menuBtnText}>Volver al menú</Text>
-        </TouchableOpacity>
-      </View>
+      <SafeAreaView style={[styles.root, styles.center]}>
+        {!fatalError && (
+          <View style={styles.radar}>
+            <View style={styles.layer}>
+              <PulseRings size={200} />
+            </View>
+            <SpinRing size={120} duration={4000} />
+          </View>
+        )}
+        <ArkText size={16} color={fatalError ? colors.danger : colors.gold} outline={4} align="center">
+          {fatalError ?? 'ENTRANDO A LA ARENA…'}
+        </ArkText>
+        <ArkButton title="VOLVER AL MENÚ" kind="violet" onPress={exitToMenu} style={styles.menuBtn} />
+      </SafeAreaView>
     );
   } else if (view.status === 'PICKING') {
-    content = (
-      <PicksPhase
-        view={view}
-        opponentName={opponentName}
-        errorKey={error?.key ?? 0}
-        onSubmit={submitPicks}
-        onLeave={confirmForfeit}
-      />
-    );
+    content = <PicksPhase view={view} opponentName={opponentName} errorKey={error?.key ?? 0} onSubmit={submitPicks} onLeave={forfeit} />;
   } else {
     content = (
-      <BattlePhase
-        view={view}
-        opponentName={opponentName}
-        onAction={sendAction}
-        onForfeit={forfeit}
-        onExit={exitToMenu}
-      />
+      <BattlePhase view={view} opponentName={opponentName} onAction={sendAction} onForfeit={forfeit} onExit={exitToMenu} onRematch={rematch} />
     );
   }
 
@@ -87,13 +75,17 @@ export const MatchScreen = () => {
     <View style={styles.root}>
       {content}
       {view && !connected && (
-        <View style={[styles.toast, styles.toastWarn]}>
-          <Text style={styles.toastText}>Reconectando con el servidor...</Text>
+        <View style={[styles.toast, styles.toastWarn]} pointerEvents="none">
+          <ArkText size={13} color="#2A1A00" align="center">
+            Reconectando con el servidor…
+          </ArkText>
         </View>
       )}
       {error && (
-        <View style={[styles.toast, styles.toastError]}>
-          <Text style={styles.toastText}>{error.message}</Text>
+        <View style={[styles.toast, styles.toastError]} pointerEvents="none">
+          <ArkText size={13} color="#fff" outline={2} align="center">
+            {error.message}
+          </ArkText>
         </View>
       )}
     </View>
@@ -101,20 +93,12 @@ export const MatchScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1a1a2e' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  centerText: { color: '#fff', fontSize: 16, textAlign: 'center', marginTop: 20 },
-  menuBtn: {
-    marginTop: 32,
-    borderWidth: 1,
-    borderColor: '#8d99ae',
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 28,
-  },
-  menuBtnText: { color: '#8d99ae', fontSize: 15 },
-  toast: { position: 'absolute', left: 16, right: 16, top: 40, borderRadius: 8, padding: 12 },
-  toastError: { backgroundColor: '#e63946' },
-  toastWarn: { backgroundColor: '#e9c46a' },
-  toastText: { color: '#fff', fontWeight: 'bold', textAlign: 'center' },
+  root: { flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center', padding: 24 },
+  radar: { width: 200, height: 200, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  layer: { position: 'absolute' },
+  menuBtn: { marginTop: 28, width: 230 },
+  toast: { position: 'absolute', left: 16, right: 16, top: 50, borderRadius: 10, padding: 12, borderWidth: 2 },
+  toastError: { backgroundColor: 'rgba(163,33,58,0.95)', borderColor: '#FFB3B3' },
+  toastWarn: { backgroundColor: 'rgba(242,204,107,0.95)', borderColor: '#FFF2CC' },
 });
