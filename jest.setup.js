@@ -19,3 +19,18 @@ jest.mock('react-native-keychain', () => ({
   getGenericPassword: jest.fn().mockResolvedValue(false),
   resetGenericPassword: jest.fn().mockResolvedValue(true),
 }));
+// Audio: sin módulo nativo en Jest. Mismo contrato que react-native-sound, sin reproducir nada.
+jest.mock('react-native-sound', () => {
+  function Sound() {}
+  Sound.prototype.play = jest.fn();
+  Sound.prototype.pause = jest.fn();
+  Sound.prototype.stop = jest.fn((cb) => cb && cb());
+  Sound.prototype.setVolume = jest.fn();
+  Sound.prototype.setNumberOfLoops = jest.fn();
+  Sound.prototype.release = jest.fn();
+  Sound.setCategory = jest.fn();
+  return Sound;
+});
+
+// Áreas seguras: valores fijos en lugar de las medidas nativas del dispositivo.
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);

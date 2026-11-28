@@ -12,6 +12,11 @@ export interface CatalogCard {
   skill_mana_cost: number;
   skill_power: number;
   image_url: string | null;
+  // Solo visual (migrado de Godot V3): arte empaquetado, marco por rareza y lore
+  slug?: string | null;
+  art?: string | null; // arte empaquetado (las cartas físicas usan el de su personaje de Godot)
+  rarity?: number;
+  lore?: string | null;
 }
 
 export interface GalleryCard extends CatalogCard {

@@ -1,20 +1,16 @@
 import React, { useState } from 'react';
-import {
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { errorMessage } from '../api/errors';
 import { useAuthStore } from '../store/useAuthStore';
 import { RootStackParamList } from '../navigation/types';
+import { ArkButton, ArkInput, ArkPanel, ArkText, Divider } from '../components/ui/Ark';
+import { ArkLogo, TopBar } from '../components/ui/Decor';
+import { useScreenBackground } from '../components/ui/CosmicBackground';
+import { sfx } from '../audio/sound';
+import { colors } from '../theme';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Register'>;
 
@@ -24,6 +20,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const RegisterScreen = () => {
   const navigation = useNavigation<Nav>();
   const register = useAuthStore((state) => state.register);
+  useScreenBackground('menu');
 
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -45,12 +42,11 @@ export const RegisterScreen = () => {
       Alert.alert('Revisa tus datos', validationError);
       return;
     }
-
     try {
       setSubmitting(true);
       // El backend devuelve el token al registrar: queda con la sesión iniciada
       await register(username.trim(), email.trim(), password);
-      // AppNavigator cambia solo a "Main" cuando isAuthenticated pasa a true
+      sfx('victory', -6); // como register.gd
     } catch (error: any) {
       Alert.alert('Error', errorMessage(error, 'No se pudo crear la cuenta.'));
     } finally {
@@ -59,89 +55,33 @@ export const RegisterScreen = () => {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Crear cuenta</Text>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Nombre de usuario"
-          placeholderTextColor="#8d99ae"
-          autoCapitalize="none"
-          value={username}
-          onChangeText={setUsername}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Correo"
-          placeholderTextColor="#8d99ae"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Contraseña"
-          placeholderTextColor="#8d99ae"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Confirmar contraseña"
-          placeholderTextColor="#8d99ae"
-          secureTextEntry
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-        />
-
-        <TouchableOpacity style={styles.button} onPress={handleRegister} disabled={submitting}>
-          {submitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Registrarme</Text>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={() => navigation.navigate('Login')} style={styles.linkButton}>
-          <Text style={styles.linkText}>¿Ya tienes cuenta? Inicia sesión</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <SafeAreaView style={styles.flex}>
+      <TopBar title="NUEVO INVOCADOR" onBack={() => navigation.goBack()} />
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <ArkLogo width={220} />
+          <ArkPanel kind="gold" padding={20}>
+            <ArkText size={13} color={colors.muted} align="center">
+              Crea tu cuenta para guardar tu colección y tus victorias.
+            </ArkText>
+            <Divider width={200} style={styles.divider} />
+            <ArkInput label="Usuario" placeholder="invocador_123" autoCapitalize="none" value={username} onChangeText={setUsername} />
+            <ArkInput label="Correo" placeholder="tu@correo.com" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
+            <ArkInput label="Contraseña" placeholder="mínimo 6 caracteres" secureTextEntry value={password} onChangeText={setPassword} />
+            <ArkInput label="Confirmar contraseña" placeholder="repítela" secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} />
+            <ArkButton title="CREAR CUENTA" kind="gold" size="lg" onPress={handleRegister} loading={submitting} pulse style={styles.cta} />
+            <ArkButton title="YA TENGO CUENTA" kind="violet" size="sm" onPress={() => navigation.navigate('Login')} style={styles.secondary} />
+          </ArkPanel>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#1a1a2e' },
-  container: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  title: {
-    fontSize: 30,
-    fontWeight: 'bold',
-    color: '#e94560',
-    textAlign: 'center',
-    marginBottom: 28,
-  },
-  input: {
-    backgroundColor: '#16213e',
-    color: '#fff',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginBottom: 14,
-  },
-  button: {
-    backgroundColor: '#e94560',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  buttonText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  linkButton: { marginTop: 18, alignItems: 'center' },
-  linkText: { color: '#8d99ae', fontSize: 14 },
+  flex: { flex: 1 },
+  content: { flexGrow: 1, justifyContent: 'center', padding: 18, paddingTop: 0 },
+  divider: { marginVertical: 12 },
+  cta: { marginTop: 6 },
+  secondary: { marginTop: 10, alignSelf: 'center', width: '70%' },
 });

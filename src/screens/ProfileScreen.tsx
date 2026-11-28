@@ -1,17 +1,17 @@
+// Perfil (profile.gd + options.gd): récord, efectividad, historial y ajustes de audio.
 import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  StyleSheet,
-  ActivityIndicator,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiClient } from '../api/client';
 import { errorMessage } from '../api/errors';
 import { useAuthStore } from '../store/useAuthStore';
+import { ArkBar, ArkButton, ArkPanel, ArkText, Divider } from '../components/ui/Ark';
+import { SpinRing, TopBar } from '../components/ui/Decor';
+import { useScreenBackground } from '../components/ui/CosmicBackground';
+import { useSettings } from '../audio/settings';
+import { playMusic } from '../audio/sound';
+import { colors, images, withAlpha } from '../theme';
 
 interface UserProfile {
   username: string;
@@ -27,21 +27,33 @@ interface MatchHistoryItem {
   played_at: string;
 }
 
+const rankFor = (wins: number) =>
+  wins >= 50 ? 'ARCHIMAGO' : wins >= 25 ? 'MAESTRO ARCANO' : wins >= 10 ? 'DUELISTA' : wins >= 3 ? 'APRENDIZ' : 'NOVATO';
+
+const Stat = ({ value, label, color }: { value: string | number; label: string; color: string }) => (
+  <View style={styles.stat}>
+    <ArkText size={24} color={color} outline={4}>
+      {value}
+    </ArkText>
+    <ArkText size={10} color={colors.muted} style={styles.statLabel}>
+      {label}
+    </ArkText>
+  </View>
+);
+
 export const ProfileScreen = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [matches, setMatches] = useState<MatchHistoryItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const logout = useAuthStore((state) => state.logout);
+  const settings = useSettings();
+  useScreenBackground('menu');
 
   const fetchProfile = async (isRefresh: boolean = false) => {
     try {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
       // user-service (vía gateway): perfil con victorias/derrotas e historial de resultados
       const [profileRes, historyRes] = await Promise.all([
         apiClient.get('/users/me'),
@@ -59,6 +71,7 @@ export const ProfileScreen = () => {
 
   useFocusEffect(
     useCallback(() => {
+      playMusic('menu');
       fetchProfile();
     }, []),
   );
@@ -72,135 +85,141 @@ export const ProfileScreen = () => {
 
   const renderMatch = ({ item }: { item: MatchHistoryItem }) => {
     const won = item.result === 'WIN';
+    const c = won ? colors.good : colors.danger;
     return (
-      <View style={[styles.matchRow, won ? styles.matchWonBorder : styles.matchLostBorder]}>
-        <View>
-          <Text style={styles.matchOpponent}>vs {item.opponent_username}</Text>
-          <Text style={styles.matchDate}>
-            {new Date(item.played_at).toLocaleDateString('es-MX')}
-          </Text>
+      <View style={[styles.matchRow, { borderColor: withAlpha(c, 0.6) }]}>
+        <View style={[styles.matchBadge, { backgroundColor: withAlpha(c, 0.2), borderColor: c }]}>
+          <ArkText size={14} color={c} outline={2}>
+            {won ? 'V' : 'D'}
+          </ArkText>
         </View>
-        <Text style={[styles.matchResult, won ? styles.matchWonText : styles.matchLostText]}>
-          {won ? 'Victoria' : 'Derrota'}
-        </Text>
+        <View style={styles.flex}>
+          <ArkText size={14} color={colors.text}>
+            vs {item.opponent_username}
+          </ArkText>
+          <ArkText size={11} color={colors.muted} bold={false}>
+            {new Date(item.played_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}
+          </ArkText>
+        </View>
+        <ArkText size={13} color={c} outline={2}>
+          {won ? 'VICTORIA' : 'DERROTA'}
+        </ArkText>
       </View>
     );
   };
 
-  const renderHeader = () => {
+  const header = () => {
     if (!profile) return null;
-    const totalGames = profile.wins + profile.losses;
-    const winRate = totalGames > 0 ? Math.round((profile.wins / totalGames) * 100) : 0;
-
+    const total = profile.wins + profile.losses;
+    const rate = total > 0 ? Math.round((profile.wins / total) * 100) : 0;
     return (
       <View>
-        <View style={styles.profileHeader}>
-          <View style={[styles.avatar, styles.avatarFallback]}>
-            <Text style={styles.avatarInitial}>
-              {profile.username ? profile.username.charAt(0).toUpperCase() : 'U'}
-            </Text>
+        <View style={styles.avatarWrap}>
+          <View style={styles.avatarRing}>
+            <SpinRing size={124} />
           </View>
-          <Text style={styles.username}>{profile.username}</Text>
-          <Text style={styles.email}>{profile.email}</Text>
-        </View>
-
-        <View style={styles.statsRow}>
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>{profile.wins || 0}</Text>
-            <Text style={styles.statLabel}>Victorias</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>{profile.losses || 0}</Text>
-            <Text style={styles.statLabel}>Derrotas</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>{winRate}%</Text>
-            <Text style={styles.statLabel}>Efectividad</Text>
+          <Image source={images.emblem} fadeDuration={0} style={styles.avatar} />
+          <View style={styles.initial}>
+            <ArkText size={34} color={colors.gold} outline={6}>
+              {profile.username?.charAt(0).toUpperCase() || '?'}
+            </ArkText>
           </View>
         </View>
+        <ArkText size={24} color={colors.gold} outline={5} align="center">
+          {profile.username}
+        </ArkText>
+        <ArkText size={12} color={colors.violet} outline={3} align="center" style={styles.rank}>
+          ✦ {rankFor(profile.wins)} ✦
+        </ArkText>
+        <ArkText size={11} color={colors.muted} bold={false} align="center">
+          {profile.email}
+        </ArkText>
 
-        <Text style={styles.sectionTitle}>Últimas partidas</Text>
+        <ArkPanel kind="gold" padding={14} style={styles.block}>
+          <View style={styles.stats}>
+            <Stat value={profile.wins || 0} label="VICTORIAS" color={colors.good} />
+            <Stat value={profile.losses || 0} label="DERROTAS" color={colors.danger} />
+            <Stat value={`${rate}%`} label="EFECTIVIDAD" color={colors.gold} />
+          </View>
+          <ArkBar value={rate} max={100} color={colors.gold} height={12} style={styles.rateBar} />
+        </ArkPanel>
+
+        <ArkPanel kind="violet" padding={14} style={styles.block}>
+          <ArkText size={14} color={colors.gold} outline={3} align="center">
+            OPCIONES
+          </ArkText>
+          <Divider width={160} style={styles.divider} />
+          <View style={styles.toggles}>
+            <ArkButton size="sm" kind={settings.music ? 'gold' : 'violet'} title={`MÚSICA ${settings.music ? 'ON' : 'OFF'}`} onPress={() => settings.toggle('music')} style={styles.toggle} />
+            <ArkButton size="sm" kind={settings.sfx ? 'gold' : 'violet'} title={`EFECTOS ${settings.sfx ? 'ON' : 'OFF'}`} onPress={() => settings.toggle('sfx')} style={styles.toggle} />
+            <ArkButton size="sm" kind={settings.vibration ? 'gold' : 'violet'} title={`VIBRAR ${settings.vibration ? 'ON' : 'OFF'}`} onPress={() => settings.toggle('vibration')} style={styles.toggle} />
+          </View>
+        </ArkPanel>
+
+        <ArkText size={15} color={colors.gold} outline={4} style={styles.section}>
+          ÚLTIMOS DUELOS
+        </ArkText>
       </View>
     );
   };
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#e94560" />
-      </View>
-    );
-  }
-
   return (
-    <View style={styles.container}>
-      <FlatList
-        data={matches}
-        keyExtractor={(item) => item.id}
-        renderItem={renderMatch}
-        ListHeaderComponent={renderHeader}
-        refreshing={refreshing}
-        onRefresh={() => fetchProfile(true)}
-        contentContainerStyle={styles.listContent}
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>Aún no has jugado ninguna partida.</Text>
-        }
-        ListFooterComponent={
-          <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-            <Text style={styles.logoutText}>Cerrar sesión</Text>
-          </TouchableOpacity>
-        }
-      />
-    </View>
+    <SafeAreaView style={styles.flex} edges={['top']}>
+      <TopBar title="PERFIL" />
+      {loading ? (
+        <View style={[styles.flex, styles.center]}>
+          <ActivityIndicator size="large" color={colors.gold} />
+        </View>
+      ) : (
+        <FlatList
+          data={matches}
+          keyExtractor={(item) => item.id}
+          renderItem={renderMatch}
+          ListHeaderComponent={header}
+          refreshing={refreshing}
+          onRefresh={() => fetchProfile(true)}
+          contentContainerStyle={styles.list}
+          ListEmptyComponent={
+            <ArkText size={13} color={colors.muted} bold={false} align="center" style={styles.empty}>
+              Aún no has jugado ningún duelo.
+            </ArkText>
+          }
+          ListFooterComponent={<ArkButton title="CERRAR SESIÓN" kind="crimson" onPress={handleLogout} style={styles.logout} />}
+        />
+      )}
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#1a1a2e' },
-  centered: { flex: 1, backgroundColor: '#1a1a2e', justifyContent: 'center', alignItems: 'center' },
-  listContent: { padding: 16, paddingBottom: 32 },
-  profileHeader: { alignItems: 'center', marginBottom: 20 },
-  avatar: { width: 96, height: 96, borderRadius: 48, marginBottom: 12 },
-  avatarFallback: { backgroundColor: '#e94560', justifyContent: 'center', alignItems: 'center' },
-  avatarInitial: { color: '#fff', fontSize: 40, fontWeight: 'bold' },
-  username: { color: '#fff', fontSize: 22, fontWeight: 'bold' },
-  email: { color: '#8d99ae', fontSize: 13, marginTop: 2 },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: '#16213e',
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 22,
-  },
-  statBox: { alignItems: 'center', flex: 1 },
-  statValue: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  statLabel: { color: '#8d99ae', fontSize: 11, marginTop: 4 },
-  sectionTitle: { color: '#fff', fontSize: 16, fontWeight: 'bold', marginBottom: 10 },
+  flex: { flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  list: { padding: 16, paddingBottom: 110 },
+  avatarWrap: { width: 124, height: 124, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  avatarRing: { position: 'absolute' },
+  avatar: { width: 100, height: 100, opacity: 0.55 },
+  initial: { position: 'absolute' },
+  rank: { marginTop: 2, marginBottom: 2, letterSpacing: 2 },
+  block: { marginTop: 14 },
+  stats: { flexDirection: 'row' },
+  stat: { flex: 1, alignItems: 'center' },
+  statLabel: { marginTop: 2, letterSpacing: 1 },
+  rateBar: { marginTop: 12 },
+  divider: { marginVertical: 8 },
+  toggles: { flexDirection: 'row', gap: 8 },
+  toggle: { flex: 1 },
+  section: { marginTop: 18, marginBottom: 8, letterSpacing: 2 },
   matchRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#16213e',
-    borderRadius: 8,
-    borderLeftWidth: 4,
-    padding: 12,
+    gap: 12,
+    backgroundColor: 'rgba(13,8,31,0.85)',
+    borderWidth: 1.5,
+    borderRadius: 10,
+    padding: 10,
     marginBottom: 8,
   },
-  matchOpponent: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  matchDate: { color: '#7f8c8d', fontSize: 12, marginTop: 2 },
-  matchResult: { fontSize: 14, fontWeight: 'bold' },
-  emptyText: { color: '#8d99ae', textAlign: 'center', marginVertical: 24 },
-  logoutButton: {
-    backgroundColor: '#e94560',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-    marginTop: 28,
-  },
-  logoutText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  matchWonBorder: { borderLeftColor: '#2a9d8f' },
-  matchLostBorder: { borderLeftColor: '#e63946' },
-  matchWonText: { color: '#2a9d8f' },
-  matchLostText: { color: '#e63946' },
+  matchBadge: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  empty: { marginVertical: 20 },
+  logout: { marginTop: 22, marginHorizontal: 40 },
 });

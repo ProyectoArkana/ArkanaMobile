@@ -16,6 +16,9 @@ export interface BattleCard {
   skillManaCost: number;
   skillPower: number;
   imageUrl: string | null;
+  slug?: string | null; // solo visual
+  art?: string | null; // solo visual
+  rarity?: number; // solo visual (0 común … 3 legendaria)
   fainted: boolean;
 }
 
@@ -46,6 +49,7 @@ export interface MatchView {
   winnerId: string | null;
   endReason: string | null;
   deckSize: number;
+  maxCopies?: number; // veces que se puede repetir el mismo chip físico en el equipo
   maxShields: number;
   me: PlayerView;
   opponent: PlayerView;

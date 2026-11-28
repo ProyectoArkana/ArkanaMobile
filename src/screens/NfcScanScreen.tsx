@@ -1,22 +1,66 @@
+// Escanear una carta física: el servidor valida el chip (¿es una carta real de Arkana?), devuelve sus
+// atributos y la desbloquea en tu colección. No hay dueños: sirve cualquier carta.
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, Easing, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiClient } from '../api/client';
 import { errorMessage } from '../api/errors';
 import { CardView, fromCatalog } from '../components/CardView';
 import { cancelScan, normalizeUid, readTagUid } from '../services/nfcReader';
 import { CatalogCard } from '../types/cards';
+import { RootStackParamList } from '../navigation/types';
+import { ArkButton, ArkText } from '../components/ui/Ark';
+import { PulseRings, SpinRing, TopBar } from '../components/ui/Decor';
+import { useScreenBackground } from '../components/ui/CosmicBackground';
+import { sfx } from '../audio/sound';
+import { buzzPattern } from '../audio/haptics';
+import { colors, images, rarityColor } from '../theme';
 
 interface ScanResult {
   card: CatalogCard;
   newly_unlocked: boolean;
 }
 
-// Escanear una carta física: el servidor valida el chip (¿es una carta real de Arkana?),
-// devuelve sus atributos y la desbloquea en tu galería. No hay dueños: sirve cualquier carta.
+/** Portal NFC: emblema con aros que giran y ondas que salen mientras escanea */
+const Portal = ({ active }: { active: boolean }) => {
+  const glow = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!active) {
+      glow.setValue(0);
+      return;
+    }
+    const l = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 0.3, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    l.start();
+    return () => l.stop();
+  }, [active, glow]);
+  return (
+    <View style={styles.portal}>
+      <View style={styles.portalLayer}>
+        <PulseRings size={280} color={active ? colors.gold : colors.violet} count={active ? 4 : 2} />
+      </View>
+      <View style={styles.portalLayer}>
+        <SpinRing size={200} color={colors.gold} duration={active ? 3000 : 12000} />
+      </View>
+      <Animated.Image source={images.glow} fadeDuration={0} style={[styles.portalGlow, { opacity: glow }]} />
+      <Image source={images.emblem} fadeDuration={0} style={styles.portalEmblem} />
+    </View>
+  );
+};
+
 export const NfcScanScreen = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [scanning, setScanning] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
+  const [scanId, setScanId] = useState(0);
   const cancelledRef = useRef(false);
+  useScreenBackground('collection');
 
   useEffect(() => {
     return () => {
@@ -32,8 +76,17 @@ export const NfcScanScreen = () => {
       const nfcId = normalizeUid(await readTagUid());
       const { data } = await apiClient.post<ScanResult>('/cards/scan', { nfc_id: nfcId });
       setResult(data);
+      setScanId((n) => n + 1);
+      buzzPattern([0, 30, 60, 40]);
+      if (data.newly_unlocked) {
+        sfx('victory', -4);
+        setTimeout(() => sfx('card_appear', -2), 150);
+      } else {
+        sfx('card_appear', -2);
+      }
     } catch (error: any) {
       if (!cancelledRef.current) {
+        sfx('defeat', -10);
         Alert.alert('No se pudo escanear', errorMessage(error, error?.message ?? 'Inténtalo de nuevo.'));
       }
     } finally {
@@ -47,50 +100,66 @@ export const NfcScanScreen = () => {
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Escanear carta</Text>
-      <Text style={styles.subtitle}>
-        Acerca una carta física al reverso del celular. Se guardará en tu galería.
-      </Text>
-
-      {scanning ? (
-        <View style={styles.scanningBox}>
-          <ActivityIndicator size="large" color="#e94560" />
-          <Text style={styles.info}>Acerca la tarjeta NFC...</Text>
-          <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel}>
-            <Text style={styles.cancelText}>Cancelar</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <TouchableOpacity style={styles.scanBtn} onPress={handleScan}>
-          <Text style={styles.scanText}>📡 Escanear carta</Text>
-        </TouchableOpacity>
-      )}
-
-      {result && (
-        <View style={styles.result}>
-          <Text style={result.newly_unlocked ? styles.unlocked : styles.known}>
-            {result.newly_unlocked ? '✨ ¡Carta nueva en tu galería!' : 'Ya tenías esta carta en tu galería'}
-          </Text>
-          <CardView card={fromCatalog(result.card)} />
-        </View>
-      )}
-    </ScrollView>
+    <SafeAreaView style={styles.flex}>
+      <TopBar title="ESCANEAR CARTA" onBack={() => navigation.goBack()} />
+      <ScrollView contentContainerStyle={styles.content}>
+        {result ? (
+          <>
+            <ArkText
+              size={result.newly_unlocked ? 24 : 16}
+              color={result.newly_unlocked ? colors.gold : colors.muted}
+              outline={5}
+              align="center"
+              style={styles.banner}
+            >
+              {result.newly_unlocked ? '✦ ¡CARTA NUEVA! ✦' : 'YA ESTABA EN TU COLECCIÓN'}
+            </ArkText>
+            <View style={styles.resultWrap}>
+              {result.newly_unlocked && (
+                <View style={styles.resultRings} pointerEvents="none">
+                  <PulseRings size={360} color={rarityColor(result.card.rarity)} count={3} />
+                </View>
+              )}
+              <CardView key={`${result.card.id}-${scanId}`} card={fromCatalog(result.card)} appear style={styles.resultCard} />
+            </View>
+            <ArkButton title="ESCANEAR OTRA" kind="azure" size="lg" pulse onPress={handleScan} style={styles.btn} />
+            <ArkButton title="VER COLECCIÓN" kind="violet" onPress={() => navigation.navigate('Main', { screen: 'Gallery' } as never)} style={styles.btnSm} />
+          </>
+        ) : (
+          <>
+            <Portal active={scanning} />
+            <ArkText size={20} color={scanning ? colors.gold : colors.text} outline={5} align="center">
+              {scanning ? 'ACERCA TU CARTA…' : 'PORTAL DE INVOCACIÓN'}
+            </ArkText>
+            <ArkText size={13} color={colors.muted} bold={false} align="center" style={styles.hint}>
+              {scanning
+                ? 'Pon la carta física en el reverso del celular y no la muevas.'
+                : 'Escanea una carta física para añadirla a tu colección. Sirve cualquier carta real de Arkana, también una prestada.'}
+            </ArkText>
+            {scanning ? (
+              <ArkButton title="CANCELAR" kind="crimson" onPress={handleCancel} style={styles.btn} />
+            ) : (
+              <ArkButton title="ESCANEAR" subtitle="NFC" kind="gold" size="lg" pulse onPress={handleScan} style={styles.btn} />
+            )}
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1a1a2e' },
-  content: { padding: 20, alignItems: 'stretch' },
-  title: { color: '#fff', fontSize: 24, fontWeight: 'bold', textAlign: 'center' },
-  subtitle: { color: '#8d99ae', fontSize: 14, textAlign: 'center', marginTop: 6, marginBottom: 24 },
-  scanBtn: { backgroundColor: '#e94560', borderRadius: 10, paddingVertical: 16, alignItems: 'center' },
-  scanText: { color: '#fff', fontSize: 17, fontWeight: 'bold' },
-  scanningBox: { alignItems: 'center', gap: 12 },
-  info: { color: '#fff', fontSize: 16 },
-  cancelBtn: { borderWidth: 1, borderColor: '#e63946', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 28 },
-  cancelText: { color: '#e63946', fontWeight: 'bold' },
-  result: { marginTop: 28 },
-  unlocked: { color: '#e9c46a', fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginBottom: 12 },
-  known: { color: '#8d99ae', fontSize: 14, textAlign: 'center', marginBottom: 12 },
+  flex: { flex: 1 },
+  content: { flexGrow: 1, justifyContent: 'center', padding: 22 },
+  portal: { width: 280, height: 280, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  portalLayer: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  portalGlow: { position: 'absolute', width: 260, height: 260, tintColor: colors.gold },
+  portalEmblem: { width: 150, height: 150 },
+  hint: { marginTop: 8, lineHeight: 19, paddingHorizontal: 10 },
+  banner: { marginBottom: 12, letterSpacing: 1.5 },
+  resultWrap: { alignItems: 'center', justifyContent: 'center' },
+  resultRings: { position: 'absolute' },
+  resultCard: { width: '88%', maxWidth: 340, alignSelf: 'center' },
+  btn: { marginTop: 22, marginHorizontal: 20 },
+  btnSm: { marginTop: 10, marginHorizontal: 50 },
 });

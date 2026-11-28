@@ -11,6 +11,9 @@
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		A25A76629F054E0A8C6D7351 /* DejaVuSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B199636BA1D24486885D94AF /* DejaVuSans-Bold.ttf */; };
+		2903EE05E9414CD7851F6100 /* DejaVuSerif-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7AA0C348F321439BB55244A1 /* DejaVuSerif-Bold.ttf */; };
+		CAD43D4C78044F8F982C41B6 /* DejaVuSerif.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 043E27561B344BD48A931FA7 /* DejaVuSerif.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +27,9 @@
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = ArkanaMobile/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = ArkanaMobile/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		B199636BA1D24486885D94AF /* DejaVuSans-Bold.ttf */ = {isa = PBXFileReference; name = "DejaVuSans-Bold.ttf"; path = "../src/assets/fonts/DejaVuSans-Bold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		7AA0C348F321439BB55244A1 /* DejaVuSerif-Bold.ttf */ = {isa = PBXFileReference; name = "DejaVuSerif-Bold.ttf"; path = "../src/assets/fonts/DejaVuSerif-Bold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		043E27561B344BD48A931FA7 /* DejaVuSerif.ttf */ = {isa = PBXFileReference; name = "DejaVuSerif.ttf"; path = "../src/assets/fonts/DejaVuSerif.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,6 +80,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
+				017F0854C1EF4D67A23E88B3 /* Resources */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -96,6 +103,17 @@
 			);
 			path = Pods;
 			sourceTree = "<group>";
+		};
+		017F0854C1EF4D67A23E88B3 /* Resources */ = {
+			isa = "PBXGroup";
+			children = (
+				B199636BA1D24486885D94AF /* DejaVuSans-Bold.ttf */,
+				7AA0C348F321439BB55244A1 /* DejaVuSerif-Bold.ttf */,
+				043E27561B344BD48A931FA7 /* DejaVuSerif.ttf */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+			path = "";
 		};
 /* End PBXGroup section */
 
@@ -159,6 +177,9 @@
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				A25A76629F054E0A8C6D7351 /* DejaVuSans-Bold.ttf in Resources */,
+				2903EE05E9414CD7851F6100 /* DejaVuSerif-Bold.ttf in Resources */,
+				CAD43D4C78044F8F982C41B6 /* DejaVuSerif.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
